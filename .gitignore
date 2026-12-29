@@ -1,0 +1,21 @@
+# 資料集與下載的壓縮檔
+stanford_dogs/
+stanford_dogs_yolo/
+tsinghua_dogs/
+tsinghua_dogs_yolo/
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.cache
+
+# 訓練結果只留最好的權重和紀錄
+runs/**
+!runs/**/
+!runs/detect/thudogs_n-2/weights/best.pt
+!runs/detect/thudogs_n-2/results.csv
+!runs/detect/thudogs_n-2/args.yaml
+
+# 會自動下載的預訓練權重、Python 暫存檔
+yolo26n.pt
+__pycache__/

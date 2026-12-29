@@ -1,0 +1,94 @@
+模型：runs/detect/thudogs_n-2/weights/best.pt（YOLO26n）
+
+【訓練過程】
+共訓練 100 個 epoch（設定最多 100 個），驗證集成績最好的是第 98 個 epoch
+驗證集最佳成績：mAP50 = 0.873，mAP50-95 = 0.802
+訓練時間：約 14.5 小時
+設定：YOLO26n、imgsz 640、batch 16、patience 20（保底 30 個 epoch 寫在 train.py）
+
+【test 集成績】5200 張，訓練時完全沒用到
+mAP50 = 0.892
+mAP50-95 = 0.813
+Precision = 0.822，Recall = 0.846
+品種正確率（每張取信心最高的框）= 82.7%（4298 / 5200）
+  其中最高信心低於 25% 的有 147 張，Demo 網頁預設不會顯示這些框
+平均每張耗時（GPU（NVIDIA GeForce RTX 3060））：前處理 0.6 ms、推論 7.5 ms、後處理 0.8 ms
+
+【最準的 10 個品種】
+巴西菲勒犬（Fila Braziliero）：100%（40/40）
+黃金獵犬（golden_retriever）：100%（40/40）
+薩摩耶犬（Samoyed）：100%（40/40）
+阿富汗獵犬（Afghan_hound）：98%（39/40）
+尋血獵犬（bloodhound）：98%（39/40）
+克倫伯獵犬（clumber）：98%（39/40）
+法國鬥牛犬（French_bulldog）：98%（39/40）
+格羅安達犬（groenendael）：98%（39/40）
+可蒙犬（komondor）：98%（39/40）
+阿拉斯加雪橇犬（malamute）：98%（39/40）
+
+【最不準的 10 個品種】
+玩具貴賓犬（toy_poodle）：18%（7/40）
+日本狐狸犬（Japanese_Spitzes）：25%（10/40）
+北京犬（Pekinese）：45%（18/40）
+愛斯基摩犬（Eskimo_dog）：48%（19/40）
+迷你貴賓犬（miniature_poodle）：50%（20/40）
+澳洲梗（Australian_terrier）：52%（21/40）
+沃克獵浣熊犬（Walker_hound）：55%（22/40）
+標準貴賓犬（standard_poodle）：55%（22/40）
+湖畔梗（Lakeland_terrier）：55%（22/40）
+蝴蝶犬（papillon）：57%（23/40）
+
+【最常認錯的 15 組】
+玩具貴賓犬（toy_poodle） 被認成 泰迪犬（teddy）：24 次
+日本狐狸犬（Japanese_Spitzes） 被認成 博美犬（Pomeranian）：15 次
+玩具梗（toy_terrier） 被認成 迷你品犬（miniature_pinscher）：12 次
+日本狐狸犬（Japanese_Spitzes） 被認成 薩摩耶犬（Samoyed）：11 次
+北京犬（Pekinese） 被認成 中華田園犬（chinese_rural_dog）：11 次
+沃克獵浣熊犬（Walker_hound） 被認成 英國獵狐犬（English_foxhound）：10 次
+愛斯基摩犬（Eskimo_dog） 被認成 西伯利亞哈士奇（Siberian_husky）：10 次
+澳洲梗（Australian_terrier） 被認成 絲毛梗（silky_terrier）：9 次
+拉薩犬（Lhasa） 被認成 西施犬（Shih_Tzu）：8 次
+阿彭策爾山犬（Appenzeller） 被認成 大瑞士山犬（Greater_Swiss_Mountain_dog）：8 次
+喜樂蒂牧羊犬（Shetland_sheepdog） 被認成 柯利牧羊犬（collie）：8 次
+泰迪犬（teddy） 被認成 玩具貴賓犬（toy_poodle）：8 次
+斯塔福郡鬥牛梗（Staffordshire_bullterrier） 被認成 美國斯塔福郡梗（American_Staffordshire_terrier）：7 次
+庫瓦茲犬（kuvasz） 被認成 大白熊犬（Great_Pyrenees）：7 次
+英國獵狐犬（English_foxhound） 被認成 沃克獵浣熊犬（Walker_hound）：7 次
+
+【台灣常見品種】
+柴犬（Shiba_Dog）：92%（37/40）
+中華田園犬（chinese_rural_dog）：88%（35/40）
+泰迪犬（teddy）：78%（31/40）
+玩具貴賓犬（toy_poodle）：18%（7/40）
+黃金獵犬（golden_retriever）：100%（40/40）
+拉布拉多犬（Labrador_retriever）：92%（37/40）
+博美犬（Pomeranian）：95%（38/40）
+潘布魯克柯基犬（Pembroke）：82%（33/40）
+西伯利亞哈士奇（Siberian_husky）：85%（34/40）
+米格魯（beagle）：92%（37/40）
+法國鬥牛犬（French_bulldog）：98%（39/40）
+馬爾濟斯（Maltese_dog）：92%（37/40）
+比熊犬（Bichon_Frise）：92%（37/40）
+吉娃娃（Chihuahua）：70%（28/40）
+西施犬（Shih_Tzu）：68%（27/40）
+迷你雪納瑞（miniature_schnauzer）：90%（36/40）
+
+【期中預報預測會搞混的組合】
+西伯利亞哈士奇（Siberian_husky） 85%、阿拉斯加雪橇犬（malamute） 98%、愛斯基摩犬（Eskimo_dog） 48%
+  西伯利亞哈士奇（Siberian_husky） 被認成 阿拉斯加雪橇犬（malamute）：3 次
+  愛斯基摩犬（Eskimo_dog） 被認成 西伯利亞哈士奇（Siberian_husky）：10 次
+  愛斯基摩犬（Eskimo_dog） 被認成 阿拉斯加雪橇犬（malamute）：6 次
+諾福克梗（Norfolk_terrier） 85%、諾威奇梗（Norwich_terrier） 75%
+  諾福克梗（Norfolk_terrier） 被認成 諾威奇梗（Norwich_terrier）：2 次
+  諾威奇梗（Norwich_terrier） 被認成 諾福克梗（Norfolk_terrier）：3 次
+潘布魯克柯基犬（Pembroke） 82%、卡提根柯基犬（Cardigan） 90%
+  潘布魯克柯基犬（Pembroke） 被認成 卡提根柯基犬（Cardigan）：4 次
+玩具貴賓犬（toy_poodle） 18%、迷你貴賓犬（miniature_poodle） 50%、標準貴賓犬（standard_poodle） 55%、泰迪犬（teddy） 78%
+  玩具貴賓犬（toy_poodle） 被認成 標準貴賓犬（standard_poodle）：2 次
+  玩具貴賓犬（toy_poodle） 被認成 泰迪犬（teddy）：24 次
+  迷你貴賓犬（miniature_poodle） 被認成 玩具貴賓犬（toy_poodle）：6 次
+  迷你貴賓犬（miniature_poodle） 被認成 標準貴賓犬（standard_poodle）：3 次
+  標準貴賓犬（standard_poodle） 被認成 玩具貴賓犬（toy_poodle）：7 次
+  標準貴賓犬（standard_poodle） 被認成 迷你貴賓犬（miniature_poodle）：1 次
+  標準貴賓犬（standard_poodle） 被認成 泰迪犬（teddy）：2 次
+  泰迪犬（teddy） 被認成 玩具貴賓犬（toy_poodle）：8 次

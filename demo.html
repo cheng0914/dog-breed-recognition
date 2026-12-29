@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>犬種辨識</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2F6F5;
+    --surface: #FFFFFF;
+    --ink: #1D2A3B;
+    --muted: #5A6777;
+    --line: #D3DCDF;
+    --ball: #D4EC2F;        /* 網球的黃綠色：主要按鈕、第 1 隻狗的框 */
+    --ball-soft: #F5FADC;
+    --ok: #23824F;
+    --bad: #C9372F;
+    --unsure: #B86E00;
+    --round: "Huninn", "jf open 粉圓", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif;
+    --body: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* 標題列 */
+  .top { max-width: 1320px; margin: 0 auto; padding: 28px 32px 22px; display: flex; flex-wrap: wrap;
+         justify-content: space-between; align-items: flex-end; gap: 16px 40px; }
+  h1 { margin: 0; font: 400 38px/1.15 var(--round); letter-spacing: .03em; }
+  .lede { margin: 8px 0 0; color: var(--muted); max-width: 40em; text-wrap: pretty; }
+  .meta { display: flex; gap: 28px; margin: 0; font-size: 14px; }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; font-weight: 600; }
+
+  /* 版面：左邊照片，右邊結果 */
+  .layout { max-width: 1320px; margin: 0 auto; padding: 0 32px 48px; display: grid;
+            grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; }
+
+  .stage { position: relative; min-height: 460px; padding: 16px; background: var(--surface);
+           border: 1px solid var(--line); border-radius: 16px; display: grid; place-items: center; overflow: hidden; }
+  .stage:has(.photo:not([hidden])) { min-height: 0; }
+  .stage.dragging { border-color: var(--ink); background: var(--ball-soft); }
+  .drop { width: 100%; min-height: 426px; display: grid; place-content: center; gap: 6px; text-align: center;
+          padding: 40px 24px; border: 2px dashed var(--line); border-radius: 12px; }
+  .stage.dragging .drop { border-color: var(--ink); }
+  .drop-title { margin: 0; font: 400 30px/1.3 var(--round); }
+  .drop-sub { margin: 0; color: var(--muted); }
+
+  .photo { position: relative; display: inline-block; margin: 0; line-height: 0; }
+  .photo img { display: block; max-width: 100%; max-height: min(70vh, 780px); width: auto; height: auto; border-radius: 6px; }
+  .boxes { position: absolute; inset: 0; }
+  .box { position: absolute; border: 3px solid var(--c); border-radius: 4px;
+         box-shadow: 0 0 0 1px rgba(29, 42, 59, .55), inset 0 0 0 1px rgba(29, 42, 59, .35); }
+  .tag { position: absolute; left: -3px; bottom: 100%; padding: 7px 10px 6px; background: var(--c); color: var(--ink);
+         font: 400 17px/1 var(--round); white-space: nowrap; border-radius: 6px 6px 6px 0;
+         box-shadow: 0 0 0 1px rgba(29, 42, 59, .55); }
+  .box.inside .tag { bottom: auto; top: -3px; border-radius: 4px 0 6px 0; }
+  .boxes.fresh .box { animation: appear .28s ease-out both; }
+  @keyframes appear { from { opacity: 0; transform: scale(.97); } }
+
+  .busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(242, 246, 245, .78);
+          font: 400 26px/1 var(--round); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 16px; }
+  .btn { padding: 13px 22px; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface);
+         font-weight: 700; line-height: 1; cursor: pointer; }
+  .btn:hover { background: var(--ball-soft); }
+  .btn.primary { background: var(--ball); }
+  .btn.primary:hover { background: #C5DE1E; }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .threshold { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .threshold label { color: var(--muted); white-space: nowrap; }
+  .threshold output { display: inline-block; min-width: 3.2ch; margin-left: 4px; color: var(--ink); font-weight: 700;
+                      font-variant-numeric: tabular-nums; }
+  .threshold input { width: 190px; accent-color: var(--ink); }
+
+  /* 右邊：辨識結果 */
+  .answer { padding-left: 36px; border-left: 1px solid var(--line); min-height: 460px; }
+  .empty p { margin: 0 0 6px; }
+  .muted { color: var(--muted); }
+  .breed { margin: 0; font: 400 clamp(46px, 4.8vw, 68px)/1.08 var(--round); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .breed.none { font-size: clamp(34px, 3.4vw, 46px); }
+  .en { margin: 6px 0 22px; color: var(--muted); }
+  .meter { height: 14px; background: #E2E8EB; border-radius: 999px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
+  .pct { margin: 10px 0 0; color: var(--muted); }
+  .pct strong { margin-left: 6px; color: var(--ink); font: 400 30px/1 var(--round); font-variant-numeric: tabular-nums; }
+  .note { margin: 16px 0 0; padding: 10px 14px; border-left: 4px solid var(--unsure); background: #FFF4DE; color: #6A4200; }
+  .hint { margin: 12px 0 0; color: var(--muted); }
+  .wiki { display: inline-block; margin-top: 16px; color: var(--ink); font-weight: 700; text-underline-offset: 4px; }
+  .others a, .breeds a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .others a:hover, .breeds a:hover { text-decoration-color: var(--ink); }
+  .truth { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 22px 0 0; font-size: 18px; }
+  .verdict { padding: 8px 14px 7px; border-radius: 999px; color: #FFFFFF; font: 400 19px/1 var(--round); }
+  .truth.ok .verdict { background: var(--ok); }
+  .truth.bad .verdict { background: var(--bad); }
+  .chip { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+          background: var(--c); font: 400 16px/1 var(--round); box-shadow: 0 0 0 1px rgba(29, 42, 59, .55); }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: var(--muted); }
+  .others { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .others li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .others .name { flex: 1; font: 400 20px/1.3 var(--round); }
+  .others .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .others .unsure { color: var(--unsure); font-size: 14px; }
+  .time { margin: 22px 0 0; color: var(--muted); font-size: 14px; }
+  .tally { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px;
+           margin-top: 22px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .tally p { margin: 0; }
+  .link { padding: 4px 2px; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; }
+  .error { margin: 0; padding: 12px 14px; border-left: 4px solid var(--bad); background: #FDECEA; color: #7A1E18; }
+
+  .breeds { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .breeds summary { cursor: pointer; font-weight: 700; }
+  .breeds input { width: 100%; margin: 12px 0 10px; padding: 10px 12px; border: 1px solid var(--line);
+                  border-radius: 8px; background: var(--surface); }
+  .breeds ul { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; columns: 2; column-gap: 18px; }
+  .breeds li { break-inside: avoid; padding: 4px 0; line-height: 1.35; }
+  .breeds li small { display: block; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; gap: 24px; }
+    .answer { min-height: 0; padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .threshold { margin-left: 0; width: 100%; }
+    .threshold input { flex: 1; width: auto; }
+  }
+  @media (max-width: 560px) {
+    .top { padding: 20px 16px 14px; }
+    h1 { font-size: 30px; }
+    .meta { flex-wrap: wrap; gap: 6px 20px; }
+    .layout { padding: 0 16px 32px; }
+    .stage { min-height: 300px; padding: 10px; }
+    .drop { min-height: 278px; }
+    .drop-title { font-size: 24px; }
+    .btn { flex: 1; text-align: center; }
+    .tag { font-size: 15px; padding: 6px 8px 5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boxes.fresh .box { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>犬種辨識</h1>
+    <p class="lede">放一張狗狗照片，系統會框出每一隻狗，並判斷牠是 <span id="ncls">130</span> 個品種中的哪一種。</p>
+  </div>
+  <dl class="meta" id="meta">
+    <div><dt>模型</dt><dd id="m-arch">載入中</dd></div>
+    <div><dt>品種</dt><dd id="m-cls">—</dd></div>
+    <div><dt>運算</dt><dd id="m-dev">—</dd></div>
+  </dl>
+</header>
+
+<main class="layout">
+  <section aria-label="照片">
+    <div class="stage" id="stage">
+      <div class="drop" id="drop">
+        <p class="drop-title">把照片拖到這裡</p>
+        <p class="drop-sub">或按「選擇照片」，也可以直接貼上（Ctrl+V）</p>
+      </div>
+      <figure class="photo" id="photo" hidden>
+        <img id="img" alt="">
+        <div class="boxes" id="boxes"></div>
+      </figure>
+      <div class="busy" id="busy" hidden>辨識中…</div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="pick" type="button">選擇照片</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <button class="btn" id="random" type="button" hidden>從測試集抽一張</button>
+      <div class="threshold">
+        <label for="th">信心門檻<output id="thv" for="th">25%</output></label>
+        <input type="range" id="th" min="5" max="95" step="5" value="25">
+      </div>
+    </div>
+  </section>
+
+  <aside class="answer" aria-label="辨識結果">
+    <div id="result" aria-live="polite">
+      <div class="empty">
+        <p>辨識結果會顯示在這裡。</p>
+        <p class="muted">照片裡有幾隻狗就會框出幾隻，每隻都會標上品種和信心分數。</p>
+      </div>
+    </div>
+    <details class="breeds" id="breeds" hidden>
+      <summary>模型認得的 <span id="nbreeds">130</span> 個品種</summary>
+      <input type="search" id="q" placeholder="搜尋，例如：柴犬、golden" aria-label="搜尋品種">
+      <ul id="breed-list"></ul>
+    </details>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COLORS = ["#D4EC2F", "#5EC8F2", "#FF86B4", "#FFB347"];  // 第 1、2、3、4 隻狗的框
+let current = null;        // 目前顯示的結果
+let busy = false;          // 辨識中就不接受新的照片
+let threshold = 0.25;      // 信心門檻
+const tests = [];          // 從測試集抽過的結果，用來算答對幾張
+
+const pct = (x) => Math.round(x * 100) + "%";
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const visible = (dets) => dets.filter((d) => d.conf >= threshold);
+const english = (en) => en.replaceAll("_", " ");
+// 用中文品種名稱搜尋中文維基百科：名稱和條目相符就直接打開條目，不相符會打開搜尋結果
+const wiki = (name) => `https://zh.wikipedia.org/w/index.php?search=${encodeURIComponent(name)}&variant=zh-tw`;
+const wikiLink = (name, text, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${wiki(name)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+const isRight = (r) => { const v = visible(r.detections); return v.length > 0 && v[0].en === r.truth.en; };
+
+function setBusy(on) {
+  busy = on;
+  $("busy").hidden = !on;
+  $("pick").disabled = on;
+  $("random").disabled = on;
+}
+
+function showError(message) {
+  $("result").innerHTML = `<p class="error">${esc(message)}</p>`;
+}
+
+async function run(request) {
+  setBusy(true);
+  try {
+    const res = await request();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "辨識失敗，請再試一次。");
+    await loadImage(data.image);
+    current = data;
+    if (data.truth) tests.push(data);
+    render(true);
+  } catch (e) {
+    showError(e instanceof TypeError ? "連不上辨識程式，請確認終端機裡的 demo.py 還在執行。" : e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function send(file) {
+  if (!file || busy) return;
+  if (!file.type.startsWith("image/")) { showError("這個檔案不是照片，請換成 JPG 或 PNG。"); return; }
+  const body = new FormData();
+  body.append("image", file);
+  run(() => fetch("/api/predict", { method: "POST", body }));
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = $("img");
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+    $("drop").hidden = true;
+    $("photo").hidden = false;
+  });
+}
+
+function render(fresh = false) {
+  const d = current;
+  if (!d) return;
+  const dets = visible(d.detections);
+
+  const boxes = $("boxes");
+  boxes.classList.toggle("fresh", fresh);
+  boxes.replaceChildren(...dets.map((det, i) => {
+    const [x1, y1, x2, y2] = det.box;
+    const el = document.createElement("div");
+    el.className = "box" + (y1 < 0.09 ? " inside" : "");
+    el.style.cssText = `left:${x1 * 100}%;top:${y1 * 100}%;width:${(x2 - x1) * 100}%;height:${(y2 - y1) * 100}%;--c:${COLORS[i % COLORS.length]}`;
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = `${dets.length > 1 ? i + 1 + "  " : ""}${det.zh} ${pct(det.conf)}`;
+    el.append(tag);
+    return el;
+  }));
+  $("img").alt = dets.length ? `照片裡框出 ${dets.length} 隻狗` : "上傳的照片";
+
+  let html = "";
+  if (dets.length) {
+    const top = dets[0];
+    html += dets.length > 1 ? `<div class="head"><span class="chip" style="--c:${COLORS[0]}">1</span>信心最高的一隻</div>` : "";
+    html += `<h2 class="breed">${esc(top.zh)}</h2>
+      <p class="en">${esc(english(top.en))}</p>
+      <div class="meter"><span style="width:${(top.conf * 100).toFixed(1)}%"></span></div>
+      <p class="pct">信心<strong>${pct(top.conf)}</strong></p>`;
+    if (top.conf < 0.5) html += `<p class="note">信心不到 50%，可能是模型沒學過的品種，或是米克斯。</p>`;
+    html += wikiLink(top.zh, `在維基百科看${top.zh}的介紹`, "wiki");
+  } else {
+    const best = Math.max(0, ...d.detections.map((x) => x.conf));
+    const lower = Math.floor(best * 20) * 5;  // 滑桿一格是 5%
+    html += `<h2 class="breed none">沒有找到狗</h2>
+      <p class="hint">${best > 0 && lower >= 5
+        ? `最可能的一個框信心只有 ${pct(best)}。把信心門檻調到 ${lower}% 就會顯示。`
+        : "換一張狗比較清楚、拍得比較大的照片試試看。"}</p>`;
+  }
+  if (d.truth) {
+    const right = isRight(d);
+    const word = right ? "答對" : dets.length ? "答錯" : "沒找到";
+    html += `<p class="truth ${right ? "ok" : "bad"}"><span class="verdict">${word}</span>正確答案是${esc(d.truth.zh)}</p>`;
+  }
+  if (dets.length > 1) {
+    html += `<ol class="others">${dets.slice(1).map((x, i) => `<li><span class="chip" style="--c:${COLORS[(i + 1) % COLORS.length]}">${i + 2}</span>${wikiLink(x.zh, x.zh, "name")}${x.conf < 0.5 ? `<span class="unsure">不太確定</span>` : ""}<span class="val">${pct(x.conf)}</span></li>`).join("")}</ol>`;
+  }
+  html += `<p class="time">這張花了 ${d.ms} 毫秒${d.file ? `，測試集檔名 ${esc(d.file)}` : ""}</p>`;
+  if (tests.length) {
+    const right = tests.filter(isRight).length;
+    html += `<div class="tally"><p>從測試集抽了 ${tests.length} 張，答對 ${right} 張（${Math.round((right / tests.length) * 100)}%）</p>
+      <button class="link" type="button" id="reset">重新計算</button></div>`;
+  }
+  $("result").innerHTML = html;
+}
+
+// 選照片、拖曳、貼上
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => { send(e.target.files[0]); e.target.value = ""; });
+$("random").addEventListener("click", () => { if (!busy) run(() => fetch("/api/random")); });
+let dragDepth = 0;
+window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; $("stage").classList.add("dragging"); });
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("stage").classList.remove("dragging"); } });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  $("stage").classList.remove("dragging");
+  send(e.dataTransfer.files[0]);
+});
+window.addEventListener("paste", (e) => {
+  const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+  if (item) send(item.getAsFile());
+});
+
+// 信心門檻
+$("th").addEventListener("input", (e) => {
+  threshold = e.target.value / 100;
+  $("thv").textContent = e.target.value + "%";
+  render();
+});
+$("result").addEventListener("click", (e) => {
+  if (e.target.id === "reset") { tests.length = 0; render(); }
+});
+
+// 品種清單與搜尋
+let breeds = [];
+function listBreeds() {
+  const q = $("q").value.trim().toLowerCase();
+  const hit = breeds.filter((b) => !q || b.zh.toLowerCase().includes(q) || english(b.en).toLowerCase().includes(q));
+  $("breed-list").innerHTML = hit.length
+    ? hit.map((b) => `<li>${wikiLink(b.zh, b.zh)}<small>${esc(english(b.en))}</small></li>`).join("")
+    : `<li class="muted">沒有這個品種</li>`;
+}
+$("q").addEventListener("input", listBreeds);
+
+// 啟動時讀模型資訊
+fetch("/api/info").then((r) => r.json()).then((info) => {
+  $("m-arch").textContent = info.arch;
+  $("m-arch").title = info.model;
+  $("m-cls").textContent = `${info.classes} 種`;
+  $("m-dev").textContent = info.device;
+  $("ncls").textContent = info.classes;
+  $("nbreeds").textContent = info.classes;
+  $("random").hidden = !info.tests;
+  breeds = info.breeds;
+  $("breeds").hidden = false;
+  listBreeds();
+}).catch(() => {
+  $("m-arch").textContent = "連不上辨識程式";
+});
+</script>
+</body>
+</html>
